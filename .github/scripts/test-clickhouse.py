@@ -22,6 +22,8 @@ Each scenario in SCENARIOS is a self-contained declaration of:
   - container_present  — container names that must appear in the pod template
   - container_absent   — container names that must NOT appear in the pod template
   - container_env      — (container_name, env_var_name, expected_value)
+  - job_env            — (job_name, env_var_name, expected_value) on hook Jobs
+  - job_command_contains — (job_name, substring) the Job's script must contain
   - known_failure      — if set, the scenario is expected to fail (XFAIL)
 
 To add a scenario, edit SCENARIOS only — the engine below does not change.
@@ -317,6 +319,208 @@ SCENARIOS: list[dict[str, Any]] = [
         "user_db_check": ("admin", None),
     },
     # ------------------------------------------------------------------
+    # Null user entry — a value like `backup_user: null` (e.g. a commented
+    # user replaced with null via an override) must be skipped rather than
+    # causing a nil pointer dereference on $user.password_secret.
+    # ------------------------------------------------------------------
+    {
+        "name": "null-user-entry-is-skipped",
+        "values": "ci/minimal-values.yaml",
+        "extra_set": [
+            "--set", "config.ch.users.backup_user=null",
+        ],
+        "present": ["ClickHouseInstallation"],
+        "absent": [],
+        "fields": [
+            (
+                "ClickHouseInstallation",
+                ["spec", "configuration", "users", "admin/access_management"],
+                1,
+            ),
+        ],
+        "chi_files_present": [],
+        "chi_files_absent": [],
+        "chi_file_contains": [],
+        "cluster_fields": [],
+        "container_present": [],
+        "container_absent": [],
+        "container_env": [],
+    },
+    # ------------------------------------------------------------------
+    # XML-driven grants — users.<name>/grants/query renders exactly the
+    # configured GRANT statements, replacing the implicit ON *.*.
+    # ------------------------------------------------------------------
+    {
+        "name": "xml-grants-query",
+        "values": "ci/xml-grants-values.yaml",
+        "present": ["ClickHouseInstallation"],
+        "absent": [],
+        "fields": [
+            (
+                "ClickHouseInstallation",
+                ["spec", "configuration", "users", "scoped_ro_user/grants/query"],
+                [
+                    "GRANT SELECT ON metranova.data_flow_by_*",
+                    "GRANT SELECT ON metranova.meta_*",
+                ],
+            ),
+        ],
+        "chi_files_present": [],
+        "chi_files_absent": [],
+        "chi_file_contains": [],
+        "cluster_fields": [],
+        "container_present": [],
+        "container_absent": [],
+        "container_env": [],
+    },
+    # ------------------------------------------------------------------
+    # grants + databases on the same user must fail rendering — ClickHouse
+    # rejects allow_databases combined with explicit GRANT statements.
+    # ------------------------------------------------------------------
+    {
+        "name": "xml-grants-with-databases-must-fail",
+        "values": "ci/xml-grants-values.yaml",
+        "extra_set": [
+            "--set", "config.ch.users.scoped_ro_user.databases={mydb}",
+        ],
+        "present": [],
+        "absent": [],
+        "fields": [],
+        "chi_files_present": [],
+        "chi_files_absent": [],
+        "chi_file_contains": [],
+        "cluster_fields": [],
+        "container_present": [],
+        "container_absent": [],
+        "container_env": [],
+        "known_failure": "grants + databases must fail rendering",
+    },
+    # ------------------------------------------------------------------
+    # grants + access_management on the same user must fail rendering
+    # ------------------------------------------------------------------
+    {
+        "name": "xml-grants-with-access-management-must-fail",
+        "values": "ci/xml-grants-values.yaml",
+        "extra_set": [
+            "--set", "config.ch.users.scoped_ro_user.access_management=1",
+        ],
+        "present": [],
+        "absent": [],
+        "fields": [],
+        "chi_files_present": [],
+        "chi_files_absent": [],
+        "chi_file_contains": [],
+        "cluster_fields": [],
+        "container_present": [],
+        "container_absent": [],
+        "container_env": [],
+        "known_failure": "grants + access_management must fail rendering",
+    },
+    # ------------------------------------------------------------------
+    # Role-based grants via config.ch.files: a user's `grants` references a
+    # role name (e.g. "GRANT limited_role") defined in a users.d/*.xml file
+    # supplied through config.ch.files. Both the file and the user's grant
+    # query must render correctly together.
+    # ------------------------------------------------------------------
+    {
+        "name": "role-based-grants-via-files",
+        "values": "ci/role-grants-values.yaml",
+        "present": ["ClickHouseInstallation"],
+        "absent": [],
+        "fields": [
+            (
+                "ClickHouseInstallation",
+                ["spec", "configuration", "users", "role_user/grants/query"],
+                ["GRANT limited_role"],
+            ),
+        ],
+        "chi_files_present": ["limited_role.xml"],
+        "chi_files_absent": [],
+        "chi_file_contains": [
+            ("limited_role.xml", "<limited_role>"),
+            ("limited_role.xml", "GRANT SELECT,INSERT ON db1.*"),
+        ],
+        "cluster_fields": [],
+        "container_present": [],
+        "container_absent": [],
+        "container_env": [],
+    },
+    # ------------------------------------------------------------------
+    # SQL-managed users — PostSync hook runs DDL with ON CLUSTER so every
+    # node gets the user. Cluster name is derived from the single defined
+    # cluster when config.ch.sql_users_cluster is not set.
+    # ------------------------------------------------------------------
+    {
+        "name": "sql-users-on-cluster",
+        "values": "ci/sql-users-values.yaml",
+        "present": ["Job"],
+        "absent": [],
+        "fields": [],
+        "chi_files_present": [],
+        "chi_files_absent": [],
+        "chi_file_contains": [],
+        "cluster_fields": [],
+        "container_present": [],
+        "container_absent": [],
+        "container_env": [],
+        "job_env": [
+            ("sql-user-grafana-ro-user", "TARGET_CLUSTER", "ch-cluster"),
+        ],
+        "job_command_contains": [
+            ("sql-user-grafana-ro-user", "ON CLUSTER"),
+            ("sql-user-grafana-ro-user", "CREATE USER IF NOT EXISTS"),
+            ("sql-user-grafana-ro-user", "ALTER USER"),
+        ],
+    },
+    # ------------------------------------------------------------------
+    # SQL-managed users with an explicit cluster on a multi-cluster CHI
+    # ------------------------------------------------------------------
+    {
+        "name": "sql-users-explicit-cluster",
+        "values": "ci/multi-cluster.yaml",
+        "extra_set": [
+            "--set", "config.ch.sql_users.foo.password_secret.name=some-secret",
+            "--set", "config.ch.sql_users.foo.password_secret.key=some-key",
+            "--set", "config.ch.sql_users_cluster=analytics",
+        ],
+        "present": ["Job"],
+        "absent": [],
+        "fields": [],
+        "chi_files_present": [],
+        "chi_files_absent": [],
+        "chi_file_contains": [],
+        "cluster_fields": [],
+        "container_present": [],
+        "container_absent": [],
+        "container_env": [],
+        "job_env": [
+            ("sql-user-foo", "TARGET_CLUSTER", "analytics"),
+        ],
+    },
+    # ------------------------------------------------------------------
+    # SQL-managed users on a multi-cluster CHI without sql_users_cluster must
+    # fail rendering — picking a cluster silently would only cover one of them.
+    # ------------------------------------------------------------------
+    {
+        "name": "sql-users-multi-cluster-requires-cluster",
+        "values": "ci/multi-cluster.yaml",
+        "extra_set": [
+            "--set", "config.ch.sql_users.foo.password_secret.name=some-secret",
+            "--set", "config.ch.sql_users.foo.password_secret.key=some-key",
+        ],
+        "present": [],
+        "absent": [],
+        "fields": [],
+        "chi_files_present": [],
+        "chi_files_absent": [],
+        "chi_file_contains": [],
+        "cluster_fields": [],
+        "container_present": [],
+        "container_absent": [],
+        "container_env": [],
+        "known_failure": "sql_users with >1 cluster requires config.ch.sql_users_cluster",
+    },
+    # ------------------------------------------------------------------
     # Node affinity — podAntiAffinity on CH pods uses CHI installation name
     # ------------------------------------------------------------------
     {
@@ -419,6 +623,19 @@ def find_container(docs: list[dict], name: str) -> dict:
         available = [c.get("name") for c in containers]
         raise AssertionError(f"Container '{name}' not found. Available: {available}")
     return matches[0]
+
+
+def find_job(docs: list[dict], name: str) -> dict:
+    jobs = find_kind(docs, "Job")
+    matches = [j for j in jobs if deep_get(j, ["metadata", "name"]) == name]
+    if not matches:
+        available = [deep_get(j, ["metadata", "name"]) for j in jobs]
+        raise AssertionError(f"Job '{name}' not found. Available: {available}")
+    return matches[0]
+
+
+def get_job_container(job: dict) -> dict:
+    return deep_get(job, ["spec", "template", "spec", "containers", 0])
 
 
 # ---------------------------------------------------------------------------
@@ -557,6 +774,33 @@ def run_scenario(scenario: dict[str, Any], docs: list[dict]) -> None:
         if str(actual) != str(expected):
             raise AssertionError(
                 f"container '{cname}' env '{env_name}': expected {expected!r}, got {actual!r}"
+            )
+
+    # --- hook Job env var assertions ---
+    for job_name, env_name, expected in scenario.get("job_env", []):
+        container = get_job_container(find_job(docs, job_name))
+        env_list: list[dict] = container.get("env", [])
+        matches = [e for e in env_list if e.get("name") == env_name]
+        if not matches:
+            available = [e.get("name") for e in env_list]
+            raise AssertionError(
+                f"Job '{job_name}': env var '{env_name}' not found. Available: {available}"
+            )
+        actual = matches[0].get("value")
+        if str(actual) != str(expected):
+            raise AssertionError(
+                f"Job '{job_name}' env '{env_name}': expected {expected!r}, got {actual!r}"
+            )
+
+    # --- hook Job script assertions ---
+    for job_name, substring in scenario.get("job_command_contains", []):
+        container = get_job_container(find_job(docs, job_name))
+        command = container.get("command", [])
+        script = command[-1] if command else ""
+        if substring not in script:
+            raise AssertionError(
+                f"Job '{job_name}' script: expected to contain {substring!r}\n"
+                f"Actual script:\n{script}"
             )
 
     # --- pod anti-affinity uses CHI installation name ---
