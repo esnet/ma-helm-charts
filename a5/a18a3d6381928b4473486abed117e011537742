@@ -1,0 +1,14 @@
+charts/clickhouse/values.yaml
+  h_5c3111fc5355aa 177-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a5a18a3d6381928b4473486abed117e011537742",
+  "prompts": {},
+  "humans": {
+    "h_5c3111fc5355aa": {
+      "author": "Samir Faci <samir@es.net>"
+    }
+  }
+}
