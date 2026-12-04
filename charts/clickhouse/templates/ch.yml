@@ -27,6 +27,13 @@ spec:
     # User configuration
     users:
 {{- range $username, $user := .Values.config.ch.users }}
+{{- if $user }}
+{{- if and $user.grants $user.databases }}
+{{- fail (printf "user %q: 'grants' cannot be combined with 'databases' (allow_databases) - ClickHouse rejects this. Use grants alone to scope access." $username) }}
+{{- end }}
+{{- if and $user.grants $user.access_management }}
+{{- fail (printf "user %q: 'grants' cannot be combined with 'access_management' - ClickHouse rejects this." $username) }}
+{{- end }}
       {{ $username }}/password:
         valueFrom:
           secretKeyRef:
@@ -44,6 +51,16 @@ spec:
         - {{ . | quote }}
 {{- end }}
 {{- end }}
+{{- if $user.grants }}
+      # XML-driven grants replace the implicit ON *.* access every XML user
+      # would otherwise receive. Each entry must be a GRANT statement WITHOUT
+      # a grantee (do not append "TO <user>").
+      {{ $username }}/grants/query:
+{{- range $user.grants }}
+        - {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
 
@@ -51,11 +68,8 @@ spec:
     profiles:
       {{- if .Values.config.ch.profiles}}
       {{- range $profileName, $profile := .Values.config.ch.profiles }}
-      {{- if $profile.readonly }}
-      {{ $profileName }}/readonly: {{ $profile.readonly | quote }}
-      {{- end }}
-      {{- if $profile.max_memory_usage }}
-      {{ $profileName }}/max_memory_usage: {{ $profile.max_memory_usage | quote }}
+      {{- if $profile }}
+      {{- include "clickhouse.profileSettings" (dict "prefix" $profileName "settings" $profile) | trim | nindent 6 }}
       {{- end }}
       {{- end }}
       {{- else }}

@@ -1,0 +1,111 @@
+{{- if .Values.config.ch.sql_users }}
+{{- $admin := .Values.config.ch.sql_users_admin | default dict }}
+{{- $adminSecretName := $admin.secret_name | default "clickhouse-users" }}
+{{- $adminSecretKey := $admin.secret_key | default "admin_password" }}
+{{- $host := printf "clickhouse-%s.%s.svc.cluster.local" .Values.config.ch.installation_name .Values.namespace }}
+{{- /*
+  Resolve the ClickHouse cluster name used for ON CLUSTER. Explicit
+  config.ch.sql_users_cluster wins; otherwise derive it when exactly one
+  cluster is defined. With multiple clusters the name is ambiguous, so fail
+  loudly instead of silently creating the user on just one cluster.
+*/ -}}
+{{- $clusters := .Values.config.ch.clusters | default dict }}
+{{- $cluster := .Values.config.ch.sql_users_cluster }}
+{{- if not $cluster }}
+{{- $names := keys $clusters | sortAlpha }}
+{{- if eq (len $names) 1 }}
+{{- $cluster = first $names }}
+{{- else if eq (len $names) 0 }}
+{{- fail "config.ch.sql_users requires config.ch.sql_users_cluster: config.ch.clusters has no entries to derive a cluster name from" }}
+{{- else }}
+{{- fail (printf "config.ch.sql_users requires config.ch.sql_users_cluster when config.ch.clusters does not have exactly one entry (found: %s)" (join ", " $names)) }}
+{{- end }}
+{{- end }}
+{{- if not (hasKey $clusters $cluster) }}
+{{- fail (printf "config.ch.sql_users_cluster %q is not defined in config.ch.clusters (available: %s)" $cluster (join ", " (keys $clusters | sortAlpha))) }}
+{{- end }}
+{{- range $username, $user := .Values.config.ch.sql_users }}
+---
+# SQL-managed user: created via SQL only, with NO grants. Permissions are
+# expected to be managed out-of-band (e.g. a separate GRANT workflow).
+# Runs as an ArgoCD PostSync hook on every sync so password rotations in the
+# backing secret are reconciled. ClickHouse rejects SQL RBAC changes against
+# XML-defined users, which is why these are not part of config.ch.users.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sql-user-{{ $username | replace "_" "-" | trunc 63 | trimSuffix "-" }}
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app.es.net/name: clickhouse
+    app.es.net/team: seg-ma
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.es.net/name: clickhouse
+        app.es.net/team: seg-ma
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: create-user
+          image: clickhouse/clickhouse-server:{{ $.Values.config.clickhouse_version }}
+          env:
+            - name: CLICKHOUSE_HOST
+              value: {{ $host | quote }}
+            - name: CLICKHOUSE_USER
+              value: "admin"
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $adminSecretName }}
+                  key: {{ $adminSecretKey }}
+            - name: TARGET_USER
+              value: {{ $username | quote }}
+            - name: TARGET_CLUSTER
+              value: {{ $cluster | quote }}
+            - name: TARGET_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $user.password_secret.name }}
+                  key: {{ $user.password_secret.key }}
+          command:
+            - bash
+            - -c
+            - |
+              set -euo pipefail
+
+              # Wait for ClickHouse: up to 5 attempts, 60s apart.
+              ready=0
+              for i in $(seq 1 5); do
+                if clickhouse-client --host "$CLICKHOUSE_HOST" --port 9000 \
+                    --query "SELECT 1" >/dev/null 2>&1; then
+                  ready=1
+                  break
+                fi
+                echo "ClickHouse not ready (attempt $i/5), sleeping 60s..."
+                sleep 60
+              done
+
+              if [ "$ready" != "1" ]; then
+                echo "ERROR: ClickHouse not reachable after 5 attempts" >&2
+                exit 1
+              fi
+
+              # Create the user if absent, then always re-apply the password so
+              # rotated secrets propagate. ON CLUSTER runs the DDL on every node
+              # in the cluster; without it only the node we happen to connect to
+              # would get the user. No grants are issued here on purpose.
+              clickhouse-client --host "$CLICKHOUSE_HOST" --port 9000 \
+                --param_pw="$TARGET_PASSWORD" --multiquery <<SQL
+              CREATE USER IF NOT EXISTS \`${TARGET_USER}\` ON CLUSTER \`${TARGET_CLUSTER}\` IDENTIFIED WITH sha256_password BY {pw:String};
+              ALTER USER \`${TARGET_USER}\` ON CLUSTER \`${TARGET_CLUSTER}\` IDENTIFIED WITH sha256_password BY {pw:String};
+              SQL
+
+              echo "SQL user '$TARGET_USER' ensured on cluster '$TARGET_CLUSTER' (no grants applied)."
+{{- end }}
+{{- end }}

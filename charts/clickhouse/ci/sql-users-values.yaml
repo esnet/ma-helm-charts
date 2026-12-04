@@ -1,0 +1,63 @@
+# SQL-managed users — verifies the PostSync hook Job that runs
+# CREATE USER IF NOT EXISTS / ALTER USER. No grants are applied.
+namespace: clickhouse
+
+config:
+  tls:
+    enabled: false
+    routes: false
+    cert_name: tls-cert
+
+  clickhouse_version: "25.9"
+
+  chk:
+    name: keeper-cluster
+    resources:
+      replicasCount: 3
+      disk_volume:
+        size: 20Gi
+      requests:
+        memory: 256M
+        cpu: 1
+      limits:
+        memory: 4Gi
+        cpu: 2
+
+  ch:
+    installation_name: ch-cluster
+    monitoring:
+      enabled: false
+    clusters:
+      ch-cluster:
+        shards: 1
+        replicas: 1
+    users:
+      admin:
+        password_secret:
+          name: clickhouse-users
+          key: admin_password
+        access_management: 1
+    sql_users:
+      grafana_ro_user:
+        password_secret:
+          name: clickhouse-users
+          key: grafana_ro_password
+      another_user:
+        password_secret:
+          name: clickhouse-users
+          key: another_password
+    sql_users_admin:
+      secret_name: clickhouse-users
+      secret_key: admin_password
+    resources:
+      disk_volume:
+        size: 100Gi
+      log_volume:
+        size: 10Gi
+      max_concurrent_queries: 100
+      requests:
+        memory: 8Gi
+        cpu: 2
+      limits:
+        memory: 16Gi
+        cpu: 4
