@@ -1,0 +1,30 @@
+charts/clickhouse/templates/sql-users-job.yaml
+  s_9db84dc92074de::t_349386a8a6856f 67-68,98-100,102-105,107
+  s_9db84dc92074de::t_2cc484a08c782d 6-24
+.github/scripts/test-clickhouse.py
+  s_9db84dc92074de::t_7c17719c982788 322-396
+  s_9db84dc92074de::t_6b020540a3b0c5 25-26
+  s_9db84dc92074de::t_fd43a8dec7825d 501-513
+  s_9db84dc92074de::t_36b416ff8b922c 652-678
+charts/clickhouse/CHANGELOG.md
+  s_9db84dc92074de::t_5e4f6ddb220cca 5-26
+charts/clickhouse/values.yaml
+  s_9db84dc92074de::t_5422c210d11055 208-214,222-226
+  s_9db84dc92074de::t_23a841fb9cb8e0 227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f9bcdfd041ffbfb1ce786ef473af344b8984d7d",
+  "prompts": {},
+  "sessions": {
+    "s_9db84dc92074de": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbe2d0102ffeCwIv9Dxsz82bRZ",
+        "model": "deepseek-v4.1-flash-free"
+      },
+      "human_author": "Samir Faci <samir@es.net>"
+    }
+  }
+}
