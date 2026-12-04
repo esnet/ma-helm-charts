@@ -1,0 +1,19 @@
+charts/clickhouse/values.yaml
+  s_9db84dc92074de::t_b9286764ae093d 195-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa28aec57756953734e01148f67eb427d5779b64",
+  "prompts": {},
+  "sessions": {
+    "s_9db84dc92074de": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbe2d0102ffeCwIv9Dxsz82bRZ",
+        "model": "deepseek-v4.1-flash-free"
+      },
+      "human_author": "Samir Faci <samir@es.net>"
+    }
+  }
+}
