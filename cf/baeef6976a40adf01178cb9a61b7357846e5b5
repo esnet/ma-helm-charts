@@ -1,0 +1,50 @@
+charts/clickhouse/values.yaml
+  s_9db84dc92074de::t_9007c6ee39f36f 179,185,194-202,204-207,215-220,228-232
+  s_9db84dc92074de::t_ee9164b5de0913 221,233
+  s_9db84dc92074de::t_89fa0378ffbe9c 166-170,180-184,186-193
+  s_9db84dc92074de::t_950d58d58df432 163-165
+  s_9db84dc92074de::t_5422c210d11055 208-214,222-226
+  s_9db84dc92074de::t_23a841fb9cb8e0 227
+charts/clickhouse/templates/sql-users-job.yaml
+  s_9db84dc92074de::t_7bb9156ff26bfe 1-5,25-66,69-97,101,106,108-109
+  s_9db84dc92074de::t_349386a8a6856f 67-68,98-100,102-105,107
+  s_9db84dc92074de::t_2cc484a08c782d 6-24
+charts/clickhouse/ci/xml-grants-values.yaml
+  s_9db84dc92074de::t_ef99b5228c8c59 1-60
+charts/clickhouse/templates/ch.yml
+  s_9db84dc92074de::t_1f51c7115ed523 30
+  s_9db84dc92074de::t_c02aa3454dd315 31-36,54-59,61-63
+  s_9db84dc92074de::t_c9b240dab23c41 60
+charts/clickhouse/Chart.yaml
+  s_9db84dc92074de::t_4b60a8d9b62bdf 4
+charts/clickhouse/ci/sql-users-values.yaml
+  s_9db84dc92074de::t_7df540485f7cd5 1-63
+.github/scripts/test-clickhouse.py
+  s_9db84dc92074de::t_7c17719c982788 322-396
+  s_9db84dc92074de::t_6b020540a3b0c5 25-26
+  s_9db84dc92074de::t_fd43a8dec7825d 501-513
+  s_9db84dc92074de::t_36b416ff8b922c 652-678
+charts/clickhouse/CHANGELOG.md
+  s_9db84dc92074de::t_5e4f6ddb220cca 5-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cfbaeef6976a40adf01178cb9a61b7357846e5b5",
+  "prompts": {},
+  "humans": {
+    "h_5c3111fc5355aa": {
+      "author": "Samir Faci <samir@es.net>"
+    }
+  },
+  "sessions": {
+    "s_9db84dc92074de": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbe2d0102ffeCwIv9Dxsz82bRZ",
+        "model": "deepseek-v4.1-flash-free"
+      },
+      "human_author": "Samir Faci <samir@es.net>"
+    }
+  }
+}
