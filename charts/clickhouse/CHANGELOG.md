@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+[0.0.11]
+  - Add XML-driven `grants` to `config.ch.users.<name>`, replacing the implicit
+    `ON *.*` access with exactly the listed GRANT statements. Combining `grants`
+    with `databases` or `access_management` fails rendering, and a `null` user
+    entry is now skipped instead of crashing on a nil pointer.
+  - Add `config.ch.sql_users`: a PostSync hook Job creates these users with zero
+    grants via `CREATE USER`/`ALTER USER ... ON CLUSTER`, so passwords rotate on
+    every sync and the user lands on every node, not just one. The cluster comes
+    from `config.ch.sql_users_cluster` (auto-derived for a single cluster,
+    required otherwise) and admin credentials from `config.ch.sql_users_admin`.
+  - Added test coverage for XML `grants`, its guard rails, role-based grants via
+    `config.ch.files`, and the null-user fix.
+  - `config.ch.profiles` now renders any nested setting or constraint. The chart's
+    default `readonly` profile uses this to let `max_execution_time` and
+    `max_bytes_before_external_group_by` change under `readonly: 1`, so the
+    Grafana ClickHouse plugin (and its commonly configured custom settings)
+    work without needing `readonly: 2` (`readonly_elevated`). Existing
+    `profiles` values keep working unchanged; a `null` profile entry is
+    skipped instead of failing.
+
 [0.0.10]
   - Fix `disable_play` HTTP handler: removed the `<headers><pragma>no-cache</pragma></headers>`
     restriction from the `dynamic_query_handler` rule. The restriction broke standard
