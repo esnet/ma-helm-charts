@@ -1,0 +1,68 @@
+charts/clickhouse/ci/role-grants-values.yaml
+  s_9db84dc92074de::t_1f7a2090625f3a 1-75
+charts/clickhouse/templates/ch.yml
+  s_9db84dc92074de::t_1e3b5592337a07 72
+  s_9db84dc92074de::t_c26df386f691d8 71
+  s_9db84dc92074de::t_c02aa3454dd315 31-36,54-59,61-63
+  s_9db84dc92074de::t_1f51c7115ed523 30
+  s_9db84dc92074de::t_c9b240dab23c41 60
+charts/clickhouse/templates/_helpers.tpl
+  s_9db84dc92074de::t_e1674d66267e94 1-29
+charts/clickhouse/Chart.yaml
+  s_9db84dc92074de::t_4b60a8d9b62bdf 4
+charts/clickhouse/ci/xml-grants-values.yaml
+  s_9db84dc92074de::t_ef99b5228c8c59 1-60
+charts/clickhouse/ci/sql-users-values.yaml
+  s_9db84dc92074de::t_7df540485f7cd5 1-63
+.github/scripts/test-clickhouse.py
+  s_9db84dc92074de::t_f66549ce5fbf54 329-341,350-473
+  s_9db84dc92074de::t_6b020540a3b0c5 25-26
+  s_9db84dc92074de::t_0d9eb30a2ba85b 322-328,342-349
+  s_9db84dc92074de::t_632a027b30685c 474-485,493-501
+  s_9db84dc92074de::t_0c78249ae48303 486-492
+  s_9db84dc92074de::t_fd43a8dec7825d 780-792
+  s_9db84dc92074de::t_336ec3ca3a614f 579,585
+  s_9db84dc92074de::t_8216fc66e629c5 502-578,580-584,586-600
+  s_9db84dc92074de::t_36b416ff8b922c 931-957
+  s_9db84dc92074de::t_7c17719c982788 601-675
+charts/clickhouse/templates/sql-users-job.yaml
+  s_9db84dc92074de::t_2cc484a08c782d 6-17,20,22-26
+  s_9db84dc92074de::t_7bb9156ff26bfe 1-5,27-68,71-99,103,108,110-111
+  s_9db84dc92074de::t_349386a8a6856f 69-70,100-102,104-107,109
+  s_9db84dc92074de::t_ff2a356f725882 18-19,21
+charts/clickhouse/values.yaml
+  s_9db84dc92074de::t_ee9164b5de0913 238,250
+  s_9db84dc92074de::t_0745e2a4386bea 174-175
+  s_9db84dc92074de::t_9007c6ee39f36f 192,198,207-224,232-237,245-249
+  s_9db84dc92074de::t_89fa0378ffbe9c 179-183,199-206
+  s_9db84dc92074de::t_950d58d58df432 176-178
+  s_9db84dc92074de::t_8342ffd7780533 117-118,121
+  s_9db84dc92074de::t_5422c210d11055 225-231,239-243
+  s_9db84dc92074de::t_4584cf975b63ac 109-116,119-120
+  s_9db84dc92074de::t_23a841fb9cb8e0 244
+charts/clickhouse/CHANGELOG.md
+  s_9db84dc92074de::t_b3d4f3b44347d0 17-21
+  s_9db84dc92074de::t_5e4f6ddb220cca 5,22
+  s_9db84dc92074de::t_d6ae4033c02189 6-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c0528a3b18cea3ac12f7f7cbe3a9139838724f01",
+  "prompts": {},
+  "humans": {
+    "h_5c3111fc5355aa": {
+      "author": "Samir Faci <samir@es.net>"
+    }
+  },
+  "sessions": {
+    "s_9db84dc92074de": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbe2d0102ffeCwIv9Dxsz82bRZ",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": null
+    }
+  }
+}
