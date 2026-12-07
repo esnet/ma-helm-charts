@@ -1,0 +1,28 @@
+.github/scripts/test-clickhouse.py
+  s_9db84dc92074de::t_f66549ce5fbf54 322-462
+charts/clickhouse/CHANGELOG.md
+  s_9db84dc92074de::t_b3d4f3b44347d0 17-23
+charts/clickhouse/templates/_helpers.tpl
+  s_9db84dc92074de::t_e1674d66267e94 1-29
+charts/clickhouse/templates/ch.yml
+  s_9db84dc92074de::t_1e3b5592337a07 72
+  s_9db84dc92074de::t_c26df386f691d8 71
+charts/clickhouse/values.yaml
+  s_9db84dc92074de::t_8342ffd7780533 109-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "49d062d49431799650ca637a99ca088785a1c47c",
+  "prompts": {},
+  "sessions": {
+    "s_9db84dc92074de": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dbe2d0102ffeCwIv9Dxsz82bRZ",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Samir Faci <samir@es.net>"
+    }
+  }
+}
