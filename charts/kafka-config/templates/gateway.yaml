@@ -11,6 +11,12 @@ metadata:
   labels:
     {{- include "kafka.componentLabels" (list $ "gateway") | nindent 4 }}
 spec:
+  {{- if $listener.gateway.hostnames }}
+  hostnames:
+    {{- range $listener.gateway.hostnames }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- end }}
   parentRefs:
     - name: {{ $listener.gateway.name }}
       sectionName: {{ $listener.gateway.sectionName | default $name }}
