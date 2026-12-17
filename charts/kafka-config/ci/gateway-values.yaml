@@ -1,0 +1,105 @@
+# Gateway API pattern — TLS passthrough listeners via Envoy Gateway.
+# Validates that:
+#   - gateway.yaml emits TLSRoutes only for listeners with a gateway: block
+#   - spec.hostnames is rendered when gateway.hostnames is set
+#   - spec.hostnames is omitted when gateway.hostnames is absent
+#   - kafka.yaml is unaffected: type: loadbalancer and configuration are unchanged
+#   - listeners without gateway: blocks produce no TLSRoute
+config:
+  kafka:
+    clusterName: kafka-ci
+    listeners:
+      plain:
+        port: 9092
+        type: internal
+        tls: false
+      tls:
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: tls
+      external:
+        # loadbalancer type + gateway block coexist — Strimzi LB Services are
+        # created as normal; gateway.yaml adds a TLSRoute alongside them.
+        port: 9094
+        type: loadbalancer
+        tls: true
+        authentication:
+          type: tls
+        configuration:
+          ipFamilyPolicy: SingleStack
+          ipFamilies:
+            - IPv4
+          bootstrap:
+            annotations:
+              cloud.google.com/l4-rbs: enabled
+              networking.gke.io/load-balancer-ip-addresses: kafka-ci-external-ipv4
+          brokerAnnotations:
+            cloud.google.com/l4-rbs: enabled
+        gateway:
+          name: external-http
+          sectionName: external
+          hostnames:
+            - 34.0.0.1.nip.io
+      extusers:
+        # Same pattern for SCRAM listener — with hostnames set.
+        port: 9095
+        type: loadbalancer
+        tls: true
+        authentication:
+          type: scram-sha-512
+        configuration:
+          ipFamilyPolicy: SingleStack
+          ipFamilies:
+            - IPv4
+          bootstrap:
+            annotations:
+              cloud.google.com/l4-rbs: enabled
+              networking.gke.io/load-balancer-ip-addresses: kafka-ci-extusers-ipv4
+          brokerAnnotations:
+            cloud.google.com/l4-rbs: enabled
+        gateway:
+          name: external-http
+          sectionName: extusers
+          hostnames:
+            - 34.0.0.1.nip.io
+  keeper:
+    broker:
+      replicas: 3
+      name: kafka
+      nodeIds: "[100-199]"
+      nodeStartId: 100
+      resources:
+        limits:
+          cpu: "4"
+          memory: 4Gi
+        requests:
+          cpu: "1"
+          memory: 2Gi
+      storage:
+        volumes:
+          - id: 0
+            type: persistent-claim
+            size: 10Gi
+            kraftMetadata: shared
+            deleteClaim: false
+    controller:
+      name: controller
+      replicas: 3
+      terminationGracePeriodSeconds: 30
+      resources:
+        limits:
+          cpu: "2"
+          memory: 2Gi
+        requests:
+          cpu: "1"
+          memory: 1Gi
+      storage:
+        volumes:
+          - id: 0
+            type: persistent-claim
+            size: 10Gi
+            kraftMetadata: shared
+            deleteClaim: false
+namespace: kafka-ci

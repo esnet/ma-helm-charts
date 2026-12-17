@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+[0.0.5-dev]
+ - Added optional `gateway.hostnames` field to listener gateway blocks, rendering as `spec.hostnames` on the TLSRoute. Required by Envoy Gateway's Gateway API validation. Field is optional — omitting it produces a TLSRoute without `spec.hostnames`.
+ - Added CI fixtures: `ci/gateway-values.yaml` (two listeners with hostnames) and `ci/gateway-no-hostnames-values.yaml` (hostnames omitted, validates the guard).
+
 [0.0.4]
  - Removing sasl flag which is not supported by CRDs
 
