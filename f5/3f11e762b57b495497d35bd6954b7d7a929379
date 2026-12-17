@@ -1,0 +1,23 @@
+charts/kafka-config/Chart.yaml
+  s_0795ccc4b3f111::t_070dc8678de5de 4
+charts/kafka-config/templates/gateway.yaml
+  s_0795ccc4b3f111::t_0ce46cd6ba2787 14-19
+charts/kafka-config/CHANGELOG.md
+  s_0795ccc4b3f111::t_35f51776211c0d 5-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f53f11e762b57b495497d35bd6954b7d7a929379",
+  "prompts": {},
+  "sessions": {
+    "s_0795ccc4b3f111": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7b6b143effeI0rEzjrj4AqqFm",
+        "model": "anthropic/claude-sonnet"
+      },
+      "human_author": null
+    }
+  }
+}
